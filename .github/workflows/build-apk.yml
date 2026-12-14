@@ -22,10 +22,11 @@ jobs:
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
       - run: npx cap sync android
-      - name: Fix AGP 9 Kotlin DSL
+      - name: Fix AGP 9 and Gradle Repos
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle
+          sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
       - run: cd android && gradle wrapper && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
