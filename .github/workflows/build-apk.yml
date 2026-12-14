@@ -15,6 +15,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: cp .output/public/_shell.html .output/public/index.html
+      - run: npx cap add android || true
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
