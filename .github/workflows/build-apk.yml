@@ -22,13 +22,14 @@ jobs:
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
       - run: npx cap sync android
-      - name: Fix Android XML and Gradle config
+      - name: Fix Android XML, Kotlin and Gradle config
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/build.gradle || true
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
+          sed -i 's/override fun onInterrupt()/override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {}\n    override fun onInterrupt()/' android/app/src/main/java/com/yoyo17/app/AutoBotAccessibilityService.kt
           python3 -c '
           import re, os, glob
           p = "android/app/src/main/res/values/strings.xml"
