@@ -30,13 +30,18 @@ jobs:
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
-          import re, os
+          import re, os, glob
           p = "android/app/src/main/res/values/strings.xml"
-          if os.path.exists(p):
-              txt = open(p, encoding="utf-8").read()
-              txt = re.sub(r"name=\"([^\"]+)\"", lambda m: "name=\"" + re.sub(r"[^a-zA-Z0-9_]", "_", m.group(1)).lower() + "\"", txt)
-              txt = re.sub(r"<string name=\"app_name\">.*?</string>", "<string name=\"app_name\">Afree Cliker</string>", txt)
-              open(p, "w", encoding="utf-8").write(txt)
+          txt = open(p, encoding="utf-8").read() if os.path.exists(p) else "<resources></resources>"
+          txt = re.sub(r"name=\"([^\"]+)\"", lambda m: "name=\"" + re.sub(r"[^a-zA-Z0-9_]", "_", m.group(1)).lower() + "\"", txt)
+          txt = re.sub(r"<string name=\"app_name\">.*?</string>", "<string name=\"app_name\">Afree Cliker</string>", txt)
+          needed = set(re.findall(r"@string/([a-zA-Z0-9_]+)", open("android/app/src/main/AndroidManifest.xml", encoding="utf-8").read()))
+          for xf in glob.glob("android/app/src/main/res/xml/*.xml"):
+              needed.update(re.findall(r"@string/([a-zA-Z0-9_]+)", open(xf, encoding="utf-8").read()))
+          for s in needed:
+              if f"name=\"{s}\"" not in txt:
+                  txt = txt.replace("</resources>", f"    <string name=\"{s}\">Afree Cliker Service</string>\n</resources>")
+          open(p, "w", encoding="utf-8").write(txt)
           '
       - run: cd android && gradle wrapper && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
