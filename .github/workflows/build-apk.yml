@@ -16,16 +16,21 @@ jobs:
           java-version: '21'
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
       - run: npm install
+      - name: Set Firebase URL
+        run: |
+          sed -i 's|const FIREBASE_DB_URL = ".*";|const FIREBASE_DB_URL = "https://firebaseio.com";|g' src/routes/index.tsx
       - run: npm run build
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
       - run: npx cap sync android
-      - name: Fix Gradle and strings.xml
+      - name: Fix Gradle, Version and strings.xml
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/build.gradle || true
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
+          sed -i "s/versionCode 1/versionCode 2/g" android/app/build.gradle || true
+          sed -i 's/versionName "1.0"/versionName "1.1"/g' android/app/build.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
           import re, os, glob
