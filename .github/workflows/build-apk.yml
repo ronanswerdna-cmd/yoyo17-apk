@@ -28,6 +28,7 @@ jobs:
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
+          sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
           import re, os
           p = "android/app/src/main/res/values/strings.xml"
