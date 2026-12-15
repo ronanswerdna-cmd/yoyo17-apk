@@ -22,13 +22,27 @@ jobs:
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
       - run: npx cap sync android
-      - name: Fix Gradle config
+      - name: Fix Gradle and strings.xml
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/build.gradle || true
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
+          python3 -c '
+          import re, os, glob
+          p = "android/app/src/main/res/values/strings.xml"
+          txt = open(p, encoding="utf-8").read() if os.path.exists(p) else "<resources></resources>"
+          txt = re.sub(r"name=\"([^\"]+)\"", lambda m: "name=\"" + re.sub(r"[^a-zA-Z0-9_]", "_", m.group(1)).lower() + "\"", txt)
+          txt = re.sub(r"<string name=\"app_name\">.*?</string>", "<string name=\"app_name\">Afree Cliker</string>", txt)
+          needed = set(re.findall(r"@string/([a-zA-Z0-9_]+)", open("android/app/src/main/AndroidManifest.xml", encoding="utf-8").read()))
+          for xf in glob.glob("android/app/src/main/res/xml/*.xml"):
+              needed.update(re.findall(r"@string/([a-zA-Z0-9_]+)", open(xf, encoding="utf-8").read()))
+          for s in needed:
+              if f"name=\"{s}\"" not in txt:
+                  txt = txt.replace("</resources>", f"    <string name=\"{s}\">Afree Cliker · Créé par Ratsimazafy Ronan Andrews</string>\n</resources>")
+          open(p, "w", encoding="utf-8").write(txt)
+          '
       - name: Build APK
         working-directory: android
         run: |
@@ -42,3 +56,4 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
