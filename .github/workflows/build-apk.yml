@@ -44,7 +44,15 @@ jobs:
                   txt = txt.replace("</resources>", f"    <string name=\"{s}\">Afree Cliker Service</string>\n</resources>")
           open(p, "w", encoding="utf-8").write(txt)
           '
-      - run: cd android && gradle wrapper && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Build APK
+        working-directory: android
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
