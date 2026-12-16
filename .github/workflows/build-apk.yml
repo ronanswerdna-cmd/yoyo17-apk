@@ -16,14 +16,6 @@ jobs:
           java-version: '21'
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
       - run: npm install
-      - name: Link Packages & Clean Duplicates
-        run: |
-          rm -rf android/app/src/main/java/dev
-          sed -i 's/package com.yoyo17.app/package com.yoyo17.app\nimport com.afreeliker.app.FloatingOverlayService/g' android/app/src/main/java/com/yoyo17/app/AutoBotPlugin.kt || true
-          sed -i 's/package com.afreeliker.app/package com.afreeliker.app\nimport com.yoyo17.app.AutoBotAccessibilityService/g' android/app/src/main/java/com/yoyo17/app/FloatingOverlayService.kt || true
-          sed -i 's/dev.likeflow.app.FloatingBubbleService/com.afreeliker.app.FloatingOverlayService/g' android/app/src/main/AndroidManifest.xml || true
-          sed -i 's/.FloatingBubbleService/com.afreeliker.app.FloatingOverlayService/g' android/app/src/main/AndroidManifest.xml || true
-          sed -i 's/.FloatingOverlayService/com.afreeliker.app.FloatingOverlayService/g' android/app/src/main/AndroidManifest.xml || true
       - run: npm run build
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
@@ -34,8 +26,8 @@ jobs:
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
-          sed -i "s/versionCode 1/versionCode 5/g" android/app/build.gradle || true
-          sed -i 's/versionName "1.0"/versionName "1.4"/g' android/app/build.gradle || true
+          sed -i "s/versionCode 1/versionCode 6/g" android/app/build.gradle || true
+          sed -i 's/versionName "1.0"/versionName "1.5"/g' android/app/build.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
           import re, os, glob
