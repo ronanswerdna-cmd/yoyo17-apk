@@ -16,9 +16,305 @@ jobs:
           java-version: '21'
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
       - run: npm install
-      - name: Set Firebase URL
+      - name: Inject Local Account System
         run: |
-          sed -i 's|const FIREBASE_DB_URL = ".*";|const FIREBASE_DB_URL = "https://firebaseio.com";|g' src/routes/index.tsx
+          python3 - << 'PY'
+          code = '''import { createFileRoute } from "@tanstack/react-router";
+          import { registerPlugin } from "@capacitor/core";
+          import { Device } from "@capacitor/device";
+          import { useEffect, useState } from "react";
+          import {
+            CheckCircle2, Copy, Heart, Layers, Lock, LogOut, Mail, Pause, Play,
+            RefreshCw, Search, Settings, ShieldAlert, ShieldCheck, Smartphone,
+            Square, Trash2, UserCheck, UserPlus, ArrowDownUp, Hand
+          } from "lucide-react";
+
+          const ADMIN_MASTER_PASSWORD = "RonanAdmin2026";
+          const SECRET_KEY = "AFREE_RONAN_ANDREWS_LOCAL_2026";
+
+          interface LocalAccount { email: string; password: string; deviceId: string; approved: boolean; }
+
+          function computeApprovalCode(email: string, deviceId: string): string {
+            const raw = `${email.trim().toLowerCase()}|${deviceId.trim().toUpperCase()}|${SECRET_KEY}`;
+            let h = 0x811c9dc5;
+            for (let i = 0; i < raw.length; i++) {
+              h ^= raw.charCodeAt(i);
+              h = Math.imul(h, 0x01000193);
+            }
+            return "OK-" + (h >>> 0).toString(36).toUpperCase().padStart(6, "0").slice(0, 6);
+          }
+
+          interface InstalledApp { name: string; packageName: string; icon: string; }
+          interface AutoBotStatus {
+            accessibilityEnabled: boolean; overlayPermissionGranted: boolean;
+            running: boolean; paused: boolean; limitReached: boolean;
+            likes: number; scrolls: number; actions: number; maxActions: number;
+            autoLike: boolean; autoScroll: boolean; doubleTap: boolean;
+            intervalMs: number; targetPackage: string;
+          }
+
+          const AutoBot = registerPlugin<{
+            getInstalledApps(): Promise<{ apps: InstalledApp[] }>;
+            getStatus(): Promise<AutoBotStatus>;
+            openAccessibilitySettings(): Promise<void>;
+            openOverlaySettings(): Promise<void>;
+            startAutomation(o: any): Promise<void>;
+            pauseAutomation(): Promise<void>;
+            resumeAutomation(o: any): Promise<void>;
+            stopAutomation(): Promise<void>;
+          }>("AutoBot");
+
+          export const Route = createFileRoute("/")({
+            head: () => ({ meta: [{ title: "Afree Cliker — Par Ratsimazafy Ronan Andrews" }] }),
+            component: AfreeClikerApp,
+          });
+          export function AfreeClikerApp() {
+            const [deviceId, setDeviceId] = useState("");
+            const [isAuthenticated, setIsAuthenticated] = useState(false);
+            const [authMode, setAuthMode] = useState<"login" | "register">("login");
+            const [emailInput, setEmailInput] = useState("");
+            const [passInput, setPassInput] = useState("");
+            const [approvalCodeInput, setApprovalCodeInput] = useState("");
+            const [authError, setAuthError] = useState<string | null>(null);
+            const [authSuccess, setAuthSuccess] = useState<string | null>(null);
+            const [savedAccount, setSavedAccount] = useState<LocalAccount | null>(null);
+            const [copiedReq, setCopiedReq] = useState(false);
+
+            const [showAdminModal, setShowAdminModal] = useState(false);
+            const [adminPassInput, setAdminPassInput] = useState("");
+            const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+            const [remoteEmail, setRemoteEmail] = useState("");
+            const [remoteDevice, setRemoteDevice] = useState("");
+            const [generatedApproval, setGeneratedApproval] = useState("");
+
+            const [apps, setApps] = useState<InstalledApp[]>([]);
+            const [search, setSearch] = useState("");
+            const [selectedPackage, setSelectedPackage] = useState("");
+            const [status, setStatus] = useState<AutoBotStatus | null>(null);
+            const [autoLike, setAutoLike] = useState(true);
+            const [autoScroll, setAutoScroll] = useState(true);
+            const [doubleTap, setDoubleTap] = useState(false);
+            const [intervalSec, setIntervalSec] = useState(1.5);
+            const [maxActions, setMaxActions] = useState(50);
+            const [errorMsg, setErrorMsg] = useState<string | null>(null);
+            const [loadingApps, setLoadingApps] = useState(true);
+
+            useEffect(() => {
+              (async () => {
+                let id = "";
+                try { const info = await Device.getId(); id = (info.identifier || "").toUpperCase(); } catch {}
+                if (!id) id = localStorage.getItem("afree_hw_id") || Math.random().toString(36).substring(2, 10).toUpperCase();
+                localStorage.setItem("afree_hw_id", id);
+                setDeviceId(id);
+
+                try {
+                  const raw = localStorage.getItem("afree_local_account");
+                  if (raw) {
+                    const acc: LocalAccount = JSON.parse(raw);
+                    setSavedAccount(acc);
+                    setEmailInput(acc.email);
+                    if (acc.approved && acc.deviceId === id && localStorage.getItem("afree_logged_in") === "1") {
+                      setIsAuthenticated(true);
+                    }
+                  }
+                } catch {}
+              })();
+            }, []);
+
+            const saveAccount = (acc: LocalAccount | null) => {
+              setSavedAccount(acc);
+              if (acc) localStorage.setItem("afree_local_account", JSON.stringify(acc));
+              else { localStorage.removeItem("afree_local_account"); localStorage.removeItem("afree_logged_in"); }
+            };
+
+            const handleRegister = () => {
+              setAuthError(null); setAuthSuccess(null);
+              const email = emailInput.trim().toLowerCase();
+              const password = passInput.trim();
+              if (!email.includes("@") || password.length < 4) { setAuthError("Email invalide ou mot de passe (4 min)."); return; }
+              saveAccount({ email, password, deviceId, approved: false });
+              setAuthSuccess("Compte enregistré ! En attente d'acceptation par Ratsimazafy Ronan Andrews.");
+              setAuthMode("login");
+            };
+
+            const handleLogin = () => {
+              setAuthError(null); setAuthSuccess(null);
+              const email = emailInput.trim().toLowerCase();
+              const password = passInput.trim();
+              if (!savedAccount) { setAuthError("Aucun compte enregistré. Créez d'abord un compte."); return; }
+              if (savedAccount.email !== email || savedAccount.password !== password) { setAuthError("Email ou mot de passe incorrect."); return; }
+              if (savedAccount.deviceId !== deviceId) { setAuthError("Ce compte appartient à un autre téléphone."); return; }
+              if (!savedAccount.approved) {
+                if (approvalCodeInput.trim().toUpperCase() === computeApprovalCode(savedAccount.email, deviceId)) {
+                  saveAccount({ ...savedAccount, approved: true });
+                  localStorage.setItem("afree_logged_in", "1");
+                  setIsAuthenticated(true);
+                  return;
+                }
+                setAuthError("Compte en attente d'acceptation par l'Admin.");
+                return;
+              }
+              localStorage.setItem("afree_logged_in", "1");
+              setIsAuthenticated(true);
+            };
+            const loadData = async () => {
+              try {
+                const s = await AutoBot.getStatus();
+                setStatus(s);
+                if (s.targetPackage && !selectedPackage) setSelectedPackage(s.targetPackage);
+              } catch {}
+            };
+
+            const loadInstalledApps = async () => {
+              setLoadingApps(true);
+              try {
+                const res = await AutoBot.getInstalledApps();
+                setApps(res.apps || []);
+                const afree = (res.apps || []).find(a => a.name.toLowerCase().includes("afree") || a.packageName.toLowerCase().includes("afree"));
+                if (afree && !selectedPackage) setSelectedPackage(afree.packageName);
+              } catch {} finally { setLoadingApps(false); }
+            };
+
+            useEffect(() => {
+              if (!isAuthenticated) return;
+              loadInstalledApps(); loadData();
+              const t = setInterval(loadData, 1500);
+              return () => clearInterval(t);
+            }, [isAuthenticated]);
+
+            const runBot = async (resume: boolean) => {
+              setErrorMsg(null);
+              if (!selectedPackage) { setErrorMsg("Choisissez une application."); return; }
+              const opts = { targetPackage: selectedPackage, intervalMs: Math.round(intervalSec * 1000), maxActions, autoLike, autoScroll, doubleTap, keywords: ["like", "j'aime", "heart", "aimer"] };
+              try {
+                if (resume) await AutoBot.resumeAutomation(opts); else await AutoBot.startAutomation(opts);
+                await loadData();
+              } catch (e: any) { setErrorMsg(e?.message || "Erreur"); }
+            };
+
+            if (!isAuthenticated) {
+              return (
+                <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col justify-between p-6 font-sans">
+                  <div className="flex justify-end">
+                    <button onClick={() => setShowAdminModal(true)} className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-lime-400">
+                      <ShieldCheck className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="max-w-sm w-full mx-auto space-y-5">
+                    <div className="text-center space-y-2">
+                      <div className="w-14 h-14 rounded-2xl bg-lime-400/15 border border-lime-400/40 flex items-center justify-center mx-auto text-lime-400">
+                        <Mail className="w-7 h-7" />
+                      </div>
+                      <h1 className="text-2xl font-bold text-lime-400">Afree Cliker</h1>
+                      <p className="text-xs text-zinc-400">{authMode === "login" ? "Connexion au compte enregistré" : "Enregistrer un nouveau compte"}</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800">
+                      <button onClick={() => { setAuthMode("login"); setAuthError(null); }} className={`py-2 rounded-lg text-xs font-bold ${authMode === "login" ? "bg-lime-400 text-zinc-950" : "text-zinc-400"}`}>Connexion</button>
+                      <button onClick={() => { setAuthMode("register"); setAuthError(null); }} className={`py-2 rounded-lg text-xs font-bold ${authMode === "register" ? "bg-lime-400 text-zinc-950" : "text-zinc-400"}`}>Créer un compte</button>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
+                      <input type="email" placeholder="Adresse Email" value={emailInput} onChange={e => setEmailInput(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm" />
+                      <input type="password" placeholder="Mot de passe" value={passInput} onChange={e => setPassInput(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm" />
+
+                      {authMode === "login" && savedAccount && !savedAccount.approved && (
+                        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                          <div className="text-[11px] text-amber-300">Compte en attente d&apos;acceptation :</div>
+                          <div className="flex items-center justify-between bg-zinc-950 p-2 rounded-lg text-[11px] font-mono">
+                            <span className="truncate">{savedAccount.email} | {deviceId}</span>
+                            <button onClick={() => { navigator.clipboard.writeText(`${savedAccount.email} | ${deviceId}`); setCopiedReq(true); setTimeout(() => setCopiedReq(false), 1500); }} className="text-lime-400 font-bold ml-2 shrink-0">
+                              {copiedReq ? "Copié" : "Copier"}
+                            </button>
+                          </div>
+                          <input type="text" placeholder="Code d'acceptation (OK-XXXXXX)" value={approvalCodeInput} onChange={e => setApprovalCodeInput(e.target.value.toUpperCase())} className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-center font-mono text-xs text-lime-400 uppercase" />
+                        </div>
+                      )}
+
+                      {authError && <div className="p-2.5 rounded-lg bg-rose-500/15 text-xs text-rose-300 text-center">{authError}</div>}
+                      {authSuccess && <div className="p-2.5 rounded-lg bg-lime-500/15 text-xs text-lime-300 text-center">{authSuccess}</div>}
+
+                      <button onClick={authMode === "register" ? handleRegister : handleLogin} className="w-full py-3 rounded-xl bg-lime-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2">
+                        {authMode === "register" ? <UserPlus className="w-4 h-4" /> : <UserCheck className="w-4 h-4" />}
+                        <span>{authMode === "register" ? "Enregistrer mon compte" : "Se connecter"}</span>
+                      </button>
+
+                      <div className="flex items-center justify-center gap-1 text-[11px] text-zinc-500">
+                        <Smartphone className="w-3.5 h-3.5" />
+                        <span>ID : {deviceId.slice(0, 10)}</span>
+                      </div>
+                    </div>
+                  </div>
+            const filteredApps = apps.filter(a => a.name.toLowerCase().includes(search.toLowerCase()) || a.packageName.toLowerCase().includes(search.toLowerCase()));
+            return (
+              <div className="min-h-screen bg-zinc-950 text-zinc-100 p-4 pb-20 font-sans">
+                <div className="flex items-center justify-between mb-5 border-b border-zinc-800 pb-4">
+                  <div>
+                    <h1 className="text-xl font-bold text-lime-400">Afree Cliker</h1>
+                    <p className="text-xs text-zinc-400">Créé par <span className="text-zinc-200 font-medium">Ratsimazafy Ronan Andrews</span></p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={() => { loadData(); loadInstalledApps(); }} className="p-2 rounded-xl bg-zinc-900 border border-zinc-800"><RefreshCw className="w-4 h-4" /></button>
+                    <button onClick={() => { localStorage.removeItem("afree_logged_in"); setIsAuthenticated(false); }} className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-rose-400"><LogOut className="w-4 h-4" /></button>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 mb-5">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800">
+                    <div className="flex items-center gap-2.5">{status?.accessibilityEnabled ? <CheckCircle2 className="w-5 h-5 text-lime-400" /> : <ShieldAlert className="w-5 h-5 text-amber-400" />}<span className="text-sm">Accessibilité</span></div>
+                    <button onClick={() => AutoBot.openAccessibilitySettings()} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-lime-400 text-zinc-950">Configurer</button>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-900 border border-zinc-800">
+                    <div className="flex items-center gap-2.5">{status?.overlayPermissionGranted ? <CheckCircle2 className="w-5 h-5 text-lime-400" /> : <Layers className="w-5 h-5 text-amber-400" />}<span className="text-sm">Bulle flottante</span></div>
+                    <button onClick={() => AutoBot.openOverlaySettings()} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-zinc-800 border border-zinc-700">Autoriser</button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mb-5 text-center">
+                  <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800"><div className="text-xs text-zinc-400">Likes</div><div className="text-lg font-bold text-lime-400">{status?.likes ?? 0}</div></div>
+                  <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800"><div className="text-xs text-zinc-400">Scrolls</div><div className="text-lg font-bold text-sky-400">{status?.scrolls ?? 0}</div></div>
+                  <div className="p-3 rounded-xl bg-zinc-900 border border-zinc-800"><div className="text-xs text-zinc-400">État</div><div className="text-xs font-bold mt-1">{status?.running ? "Actif" : status?.paused ? "Pause" : "Prêt"}</div></div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3 mb-5">
+                  <div className="flex items-center gap-2 text-sm font-semibold"><Settings className="w-4 h-4 text-lime-400" /><span>Options</span></div>
+                  <label className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><Heart className="w-4 h-4 text-rose-400" /> Auto-Like (Contour blanc / Ignorer orange)</span><input type="checkbox" checked={autoLike} onChange={e => setAutoLike(e.target.checked)} className="w-5 h-5 accent-lime-400" /></label>
+                  <label className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><Hand className="w-4 h-4 text-amber-400" /> Double-Tap</span><input type="checkbox" checked={doubleTap} onChange={e => setDoubleTap(e.target.checked)} className="w-5 h-5 accent-lime-400" /></label>
+                  <label className="flex items-center justify-between text-sm"><span className="flex items-center gap-2"><ArrowDownUp className="w-4 h-4 text-sky-400" /> Auto-Scroll</span><input type="checkbox" checked={autoScroll} onChange={e => setAutoScroll(e.target.checked)} className="w-5 h-5 accent-lime-400" /></label>
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div><label className="block text-xs text-zinc-400 mb-1">Délai (sec)</label><input type="number" min={1} max={15} step={0.5} value={intervalSec} onChange={e => setIntervalSec(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm" /></div>
+                    <div><label className="block text-xs text-zinc-400 mb-1">Limite</label><input type="number" min={1} max={1000} value={maxActions} onChange={e => setMaxActions(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm" /></div>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 mb-5">
+                  <div className="text-sm font-semibold mb-2">Application cible</div>
+                  <div className="relative mb-3"><Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" /><input type="text" placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-9 pr-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm" /></div>
+                  <div className="max-h-56 overflow-y-auto space-y-2">
+                    {loadingApps ? <div className="text-xs text-center py-4">Chargement...</div> : filteredApps.map(app => (
+                      <button key={app.packageName} onClick={() => setSelectedPackage(app.packageName)} className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left ${selectedPackage === app.packageName ? "bg-lime-400/15 border-lime-400" : "bg-zinc-950 border-zinc-800"}`}>
+                        {app.icon && <img src={app.icon} alt={app.name} className="w-8 h-8 rounded-lg shrink-0" />}
+                        <div className="min-w-0 flex-1"><div className="text-sm font-medium truncate">{app.name}</div><div className="text-[11px] text-zinc-500 truncate">{app.packageName}</div></div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {errorMsg && <div className="mb-4 p-3 rounded-xl bg-rose-500/10 text-xs text-rose-300">{errorMsg}</div>}
+
+                <div className="grid grid-cols-3 gap-2">
+                  <button onClick={() => runBot(Boolean(status?.paused))} className="flex items-center justify-center gap-1 py-3 rounded-xl bg-lime-400 text-zinc-950 font-bold text-sm"><Play className="w-4 h-4" /><span>{status?.paused ? "Reprendre" : "Démarrer"}</span></button>
+                  <button onClick={async () => { await AutoBot.pauseAutomation(); loadData(); }} className="flex items-center justify-center gap-1 py-3 rounded-xl bg-zinc-800 font-semibold text-sm border border-zinc-700"><Pause className="w-4 h-4" /><span>Pause</span></button>
+                  <button onClick={async () => { await AutoBot.stopAutomation(); loadData(); }} className="flex items-center justify-center gap-1 py-3 rounded-xl bg-rose-500/20 text-rose-300 font-semibold text-sm border border-rose-500/40"><Square className="w-4 h-4" /><span>Arrêter</span></button>
+                </div>
+              </div>
+            );
+          }
+
+          export { AfreeClikerApp as Index };
+          '''
+          open("src/routes/index.tsx", "w", encoding="utf-8").write(code)
+          PY
       - run: npm run build
       - run: cp .output/public/_shell.html .output/public/index.html
       - run: npx capacitor-assets generate --android || true
@@ -29,8 +325,8 @@ jobs:
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
-          sed -i "s/versionCode 1/versionCode 2/g" android/app/build.gradle || true
-          sed -i 's/versionName "1.0"/versionName "1.1"/g' android/app/build.gradle || true
+          sed -i "s/versionCode 1/versionCode 3/g" android/app/build.gradle || true
+          sed -i 's/versionName "1.0"/versionName "1.2"/g' android/app/build.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
           import re, os, glob
