@@ -26,8 +26,8 @@ jobs:
           sed -i "/org.jetbrains.kotlin.android/d" android/app/build.gradle || true
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle || true
           sed -i "s/FAIL_ON_PROJECT_REPOS/PREFER_PROJECT/g" android/settings.gradle || true
-          sed -i "s/versionCode 1/versionCode 6/g" android/app/build.gradle || true
-          sed -i 's/versionName "1.0"/versionName "1.5"/g' android/app/build.gradle || true
+          sed -i "s/versionCode 1/versionCode 10/g" android/app/build.gradle || true
+          sed -i 's/versionName "1.0"/versionName "2.0"/g' android/app/build.gradle || true
           sed -i 's/dependencies {/dependencies {\n    implementation "androidx.appcompat:appcompat:1.7.0"/' android/app/build.gradle
           python3 -c '
           import re, os, glob
