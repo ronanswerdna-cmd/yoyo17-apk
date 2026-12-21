@@ -16,13 +16,21 @@ jobs:
         with:
           java-version: "21"
           distribution: "temurin"
-      - name: Prepare web assets for Capacitor
+      - name: Generate SPA index.html for Capacitor
         run: |
           mkdir -p .output/public
           if [ -f dist/index.html ]; then
             cp -r dist/* .output/public/
-          elif [ ! -f .output/public/index.html ] && [ -f index.html ]; then
-            cp index.html .output/public/index.html
+          elif [ ! -f .output/public/index.html ]; then
+            node -e '
+              const fs = require("fs");
+              const assetsDir = ".output/public/assets";
+              const files = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
+              const css = files.filter(f => f.endsWith(".css")).map(f => `<link rel="stylesheet" href="/assets/${f}">`).join("\n");
+              const js = files.filter(f => f.endsWith(".js") && f.includes("main")).map(f => `<script type="module" src="/assets/${f}"></script>`).join("\n")
+                || files.filter(f => f.endsWith(".js")).slice(0, 1).map(f => `<script type="module" src="/assets/${f}"></script>`).join("\n");
+              fs.writeFileSync(".output/public/index.html", `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/><title>Afree Liker</title>${css}</head><body><div id="root"></div>${js}</body></html>`);
+            '
           fi
       - run: npx cap sync android
       - name: Generate permanent signing key
