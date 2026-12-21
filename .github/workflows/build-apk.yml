@@ -16,6 +16,14 @@ jobs:
         with:
           java-version: "21"
           distribution: "temurin"
+      - name: Prepare web assets for Capacitor
+        run: |
+          mkdir -p .output/public
+          if [ -f dist/index.html ]; then
+            cp -r dist/* .output/public/
+          elif [ ! -f .output/public/index.html ] && [ -f index.html ]; then
+            cp index.html .output/public/index.html
+          fi
       - run: npx cap sync android
       - name: Generate permanent signing key
         run: |
