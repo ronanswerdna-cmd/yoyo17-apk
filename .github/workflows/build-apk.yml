@@ -33,11 +33,14 @@ jobs:
             '
           fi
       - run: npx cap sync android
-      - name: Fix AGP 9, dependencies & signing key
+      - name: Fix AGP 9, strings.xml, dependencies & signing key
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/build.gradle android/app/build.gradle
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle
           sed -i "s/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/g" android/settings.gradle
+          if ! grep -q "accessibility_service_description" android/app/src/main/res/values/strings.xml; then
+            sed -i 's|</resources>|    <string name="accessibility_service_description">Service d’assistance automatique Afree Liker</string>\n</resources>|g' android/app/src/main/res/values/strings.xml
+          fi
           if ! grep -q "androidx.appcompat:appcompat" android/app/build.gradle; then
             cat << 'EOF' >> android/app/build.gradle
 
