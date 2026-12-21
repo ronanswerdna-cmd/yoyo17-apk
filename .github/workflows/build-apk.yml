@@ -10,24 +10,15 @@ jobs:
         with:
           node-version: 24
       - run: npm install
-      - name: Build Client SPA for Android
+      - name: Enable TanStack SPA mode & build
         run: |
-          ENTRY=$(ls src/client.tsx src/main.tsx src/entry-client.tsx 2>/dev/null | head -n 1)
-          cat << EOF > index.html
-          <!DOCTYPE html>
-          <html lang="fr">
-            <head>
-              <meta charset="UTF-8" />
-              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-              <title>Afree Liker</title>
-            </head>
-            <body>
-              <div id="root"></div>
-              <script type="module" src="/$ENTRY"></script>
-            </body>
-          </html>
-          EOF
-          npx vite build --base="./" --outDir .output/public
+          if [ -f vite.config.ts ]; then
+            sed -i 's/tanstackStart(/tanstackStart({ spa: { enabled: true }, /g' vite.config.ts
+          fi
+          npm run build
+          if [ -f .output/public/_shell.html ] && [ ! -f .output/public/index.html ]; then
+            cp .output/public/_shell.html .output/public/index.html
+          fi
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
