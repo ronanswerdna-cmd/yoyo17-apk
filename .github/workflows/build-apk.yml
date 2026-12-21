@@ -13,7 +13,8 @@ jobs:
       - name: Enable TanStack SPA mode & build
         run: |
           if [ -f vite.config.ts ]; then
-            sed -i 's/tanstackStart(/tanstackStart({ spa: { enabled: true }, /g' vite.config.ts
+            sed -i 's/tanstackStart({/tanstackStart({ spa: { enabled: true },/g' vite.config.ts
+            sed -i 's/tanstackStart()/tanstackStart({ spa: { enabled: true } })/g' vite.config.ts
           fi
           npm run build
           if [ -f .output/public/_shell.html ] && [ ! -f .output/public/index.html ]; then
