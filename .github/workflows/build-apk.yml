@@ -33,11 +33,21 @@ jobs:
             '
           fi
       - run: npx cap sync android
-      - name: Fix Gradle 9 & AGP 9 settings + generate signing key
+      - name: Fix AGP 9, dependencies & signing key
         run: |
           sed -i "/org.jetbrains.kotlin.android/d" android/build.gradle android/app/build.gradle
           sed -i "/kotlinOptions/,/}/d" android/app/build.gradle
           sed -i "s/RepositoriesMode.FAIL_ON_PROJECT_REPOS/RepositoriesMode.PREFER_PROJECT/g" android/settings.gradle
+          if ! grep -q "androidx.appcompat:appcompat" android/app/build.gradle; then
+            cat << 'EOF' >> android/app/build.gradle
+
+          dependencies {
+              implementation "androidx.appcompat:appcompat:1.7.0"
+              implementation "androidx.core:core-ktx:1.15.0"
+              implementation "androidx.activity:activity-ktx:1.9.3"
+          }
+          EOF
+          fi
           if [ ! -f android/app/afree.keystore ]; then
             keytool -genkey -v -keystore android/app/afree.keystore -alias afreekey -keyalg RSA -keysize 2048 -validity 10000 -startdate "2026/01/01 00:00:00" -storepass afree2026 -keypass afree2026 -dname "CN=Ratsimazafy Ronan Andrews, O=AfreeLiker, C=MG"
           fi
