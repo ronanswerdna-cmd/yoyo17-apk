@@ -10,29 +10,29 @@ jobs:
         with:
           node-version: 24
       - run: npm install
-      - run: npm run build
+      - name: Build Client SPA for Android
+        run: |
+          ENTRY=$(ls src/client.tsx src/main.tsx src/entry-client.tsx 2>/dev/null | head -n 1)
+          cat << EOF > index.html
+          <!DOCTYPE html>
+          <html lang="fr">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+              <title>Afree Liker</title>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" src="/$ENTRY"></script>
+            </body>
+          </html>
+          EOF
+          npx vite build --base="./" --outDir .output/public
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: "21"
           distribution: "temurin"
-      - name: Generate SPA index.html for Capacitor
-        run: |
-          mkdir -p .output/public
-          if [ -f dist/index.html ]; then
-            cp -r dist/* .output/public/
-          else
-            node -e '
-              const fs = require("fs");
-              const assetsDir = ".output/public/assets";
-              const files = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
-              const css = files.filter(f => f.endsWith(".css")).map(f => `<link rel="stylesheet" href="./assets/${f}">`).join("\n");
-              const mainJs = files.filter(f => f.endsWith(".js") && /^main-/.test(f));
-              const js = (mainJs.length ? mainJs : files.filter(f => f.endsWith(".js")))
-                .map(f => `<script type="module" src="./assets/${f}"></script>`).join("\n");
-              fs.writeFileSync(".output/public/index.html", `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/><title>Afree Liker</title>${css}</head><body style="background:#050816;color:#fff"><div id="root"></div>${js}</body></html>`);
-            '
-          fi
       - run: npx cap sync android
       - name: Fix AGP 9, strings.xml, dependencies & signing key
         run: |
